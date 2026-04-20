@@ -2,7 +2,7 @@
 
 *helvetic* replaces the FitBit cloud service for the Aria Wi-Fi Smart Scale. It intercepts the scale's HTTP traffic locally, stores weight and body-fat measurements in a SQLite database, and provides a web UI for viewing data, managing users, and exporting/importing history.
 
-Requires local DNS spoofing to redirect `aria.fitbit.com` to your server. Implements the FitBit Aria protocol v3 (binary, CRC-16-CCITT/xmodem).
+Requires local DNS spoofing to redirect `aria.fitbit.com`, `www.fitbit.com` to your server. Implements the FitBit Aria protocol v3 (binary, CRC-16-CCITT/xmodem).
 
 ---
 
@@ -23,7 +23,7 @@ Requires local DNS spoofing to redirect `aria.fitbit.com` to your server. Implem
 
 - Python 3.x with the `env/` virtualenv (see setup below)
 - Port 80 available, or nginx in front of Django on port 8000
-- A way to redirect `aria.fitbit.com` DNS to your server (see DNS section)
+- A way to redirect `aria.fitbit.com`,`www.fitbit.com` DNS to your server (see DNS section)
 
 ---
 
@@ -33,12 +33,14 @@ Requires local DNS spoofing to redirect `aria.fitbit.com` to your server. Implem
 # Clone and create virtualenv
 python -m venv env
 env/Scripts/pip install -r requirements.txt   # Windows
-# env/bin/pip install -r requirements.txt     # Linux/macOS
+# pip install -r requirements.txt     # Linux/macOS
 
 # Initialise the database
 cd helv_test
 PYTHONPATH=.. ../env/Scripts/python manage.py migrate
 PYTHONPATH=.. ../env/Scripts/python manage.py createsuperuser
+# python3 manage.py migrate     # Linux
+# python3 manage.py createsuperuser     # Linux
 ```
 
 ---
@@ -51,6 +53,7 @@ The scale contacts port 80 — you must either run Django directly on port 80 or
 ```bash
 cd helv_test
 PYTHONPATH=/path/to/helvetic ../env/Scripts/python manage.py runserver 0.0.0.0:80
+# python3 manage.py runserver 0.0.0.0:80        # Linux
 ```
 
 **Recommended — nginx reverse proxy + Django on port 8000:**
@@ -67,13 +70,14 @@ server {
 ```bash
 cd helv_test
 PYTHONPATH=/path/to/helvetic ../env/Scripts/python manage.py runserver 0.0.0.0:8000
+# python3 manage.py runserver 0.0.0.0:8000      # Linux
 ```
 
 ---
 
 ## DNS Spoofing
 
-The Aria contacts `aria.fitbit.com` — you must redirect that hostname to your server's IP.
+The Aria contacts `aria.fitbit.com` and `www.fitbit.com` — you must redirect these hostnames to your server's IP.
 
 **Router custom DNS** (simplest): add a static DNS override `aria.fitbit.com → <your server IP>`.
 
@@ -83,15 +87,21 @@ The Aria contacts `aria.fitbit.com` — you must redirect that hostname to your 
 address=/aria.fitbit.com/192.168.1.x
 ```
 
-**Pi-hole:** add under *Local DNS Records*: `aria.fitbit.com → 192.168.1.x`
+**Pi-hole:** add under *Local DNS Records*: 
+`aria.fitbit.com → 192.168.1.x`
+`www.fitbit.com → 192.168.1.x`
 
 ---
 
 ## Registering a Scale
 
-1. Log in and go to **Scales → Register new scale**.
-2. Follow the curl instructions — they give you the exact command to send to the scale's temporary AP (`192.168.240.1`).
-3. After running the curl command, reconnect your computer to your home network and click **Check status** — the page polls automatically until the scale checks in.
+Note: The connection to aria scale (SSID='Aria xxyyzz') for the curl command can be done by switching the host connection to this SSID. Alternately if using a wired connection for the host a secondary wifi device can be configured to connect to the aria SSID. This requires waiting for the wifi device to show connection to the aria scale acting as server before the curl command is sent.
+
+1. Open browser window to 'localhost:8000'. Should be at helvetic login
+2. Login with superuser name/password and to to ***Scales -> Register new scale ***
+3. Follow the curl instructions — they give you the exact command to send to the scale's temporary AP (`192.168.240.1`).
+4. Monitor aria display for wifi setup messages
+5. After running the curl command, reconnect your computer to your home network and click **Check status** — the page polls automatically until the scale checks in.
 
 ---
 
